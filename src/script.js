@@ -2,24 +2,36 @@ function formatarParametros(entrada) {
     // Quebra em parâmetros pela vírgula
     const parametros = entrada.split(",").map(p => p.trim());
 
-    // Filtra parâmetros do tipo OUT (case insensitive)
+    // Filtra parâmetros do tipo OUT
     const parametrosFiltrados = parametros.filter(param => {
-        const paramLower = param.toLowerCase();
-        return !paramLower.includes("out");
+        const tokens = param.trim().split(/\s+/);
+        const afterName = tokens.slice(1); // ignora o nome do parâmetro
+        const isOut = afterName.some(t => t.toLowerCase().startsWith("out"));
+        return !isOut;
     });
 
     return "'' \n" + parametrosFiltrados
         .map(param => {
-            // Remove tudo após a primeira palavra (antes de "in", "out", "date", etc.)
-            const nomeParam = param.split(/\s+/)[0];
+            // Quebra em partes para identificar nome e tipo
+            const tokens = param.trim().split(/\s+/);
+
+            // Primeiro token é o nome do parâmetro
+            const nomeParam = tokens[0];
 
             // Se tiver ponto, pega a última parte, senão fica só o nome
             const partes = nomeParam.split(".");
             const nomeColuna = partes.length > 1 ? partes[1] : partes[0];
 
-            // Verifica se é do tipo date (case insensitive)
-            const paramLower = param.toLowerCase();
-            const isDate = paramLower.includes("date");
+            // Tenta identificar o tipo a partir dos tokens após o nome
+            const afterName = tokens.slice(1);
+            const directionWords = ["in", "out", "inout", "in/out"];
+
+            // Primeiro token que não é palavra de direção é considerado o tipo
+            const typeToken = afterName.find(t => !directionWords.includes(t.toLowerCase()));
+            const typeLower = typeToken ? typeToken.replace(/[(),]/g, "").toLowerCase() : "";
+
+            // Só considera DATE se o tipo declarado for realmente DATE
+            const isDate = typeLower === "date";
 
             // Se for date, formata com to_char, senão usa o nome do parâmetro
             const valorFormatado = isDate 
